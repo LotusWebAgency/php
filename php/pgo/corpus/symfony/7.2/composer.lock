@@ -1426,16 +1426,16 @@
         },
         {
             "name": "symfony/http-kernel",
-            "version": "v5.4.57",
+            "version": "v5.4.58",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/http-kernel.git",
-                "reference": "319200eff91b16b0f99ca4ac53824e515ef2dae9"
+                "reference": "9bc093ce272788dcedeeacd4deb7b09681df9585"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/http-kernel/zipball/319200eff91b16b0f99ca4ac53824e515ef2dae9",
-                "reference": "319200eff91b16b0f99ca4ac53824e515ef2dae9",
+                "url": "https://api.github.com/repos/symfony/http-kernel/zipball/9bc093ce272788dcedeeacd4deb7b09681df9585",
+                "reference": "9bc093ce272788dcedeeacd4deb7b09681df9585",
                 "shasum": ""
             },
             "require": {
@@ -1519,7 +1519,7 @@
             "description": "Provides a structured process for converting a Request into a Response",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/http-kernel/tree/v5.4.57"
+                "source": "https://github.com/symfony/http-kernel/tree/v5.4.58"
             },
             "funding": [
                 {
@@ -1539,8 +1539,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-25T09:11:29+00:00",
-            "published-time": "2026-11-25T09:16:59+00:00"
+            "time": "2026-11-27T14:32:04+00:00",
+            "published-time": "2026-11-27T14:37:37+00:00"
         },
         {
             "name": "symfony/polyfill-ctype",

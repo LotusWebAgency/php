@@ -173,7 +173,7 @@ env:
   BUILDKIT_IMAGE: docker.io/moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c
   # The Trivy release the prepare steps install; the scan steps skip the
   # action's own setup and run it.
-  SETUP_TRIVY_VERSION: v0.76.2
+  SETUP_TRIVY_VERSION: v0.77.0
   # The Cosign release cosign-installer fetches (its own default is older).
   COSIGN_VERSION: v3.1.6
   # Control for the Trivy scans: an image's report must list more than this many
