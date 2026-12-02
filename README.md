@@ -728,6 +728,33 @@ directories. Other modes pass through. Enable it with `PHP_CHMOD_SHIM=true`.
 - **Build inputs.** Each image carries `com.lotuswebagency.inputs-hash`, a hash of its build inputs
   (`scripts/inputs-hash.sh`).
 
+## Benchmarks
+
+Measured in December 2026 on an idle Xeon E-2286G (6 cores) against the official `php:8.5.13`
+image, with identical effective settings on both sides (checked by diffing the ini values before
+any timing).
+
+**CPU-bound workload** ([`tests/bench/workload.php`](tests/bench/workload.php), held out of the PGO training; one pinned core,
+15 interleaved runs, median time, lower is better):
+
+| Mode | `lotuswebagency/php:8.5-cli` | `php:8.5.13-cli` | Difference |
+|---|---|---|---|
+| opcache off | 0.301 s | 0.345 s | 12.8% faster |
+| opcache on, JIT off | 0.299 s | 0.347 s | 13.8% faster |
+| JIT tracing | 0.290 s | 0.334 s | 13.1% faster |
+
+**Real applications** behind nginx and PHP-FPM (6 static workers, the official image extended with
+the same extensions the apps need, same ini, wrk, 4 interleaved runs per side, JIT off and on):
+
+| Application | Requests per second, ours vs official |
+|---|---|
+| Laravel | +2.2 to +4.3%, ahead in every run |
+| WordPress | -1.4 to +3.4%, ahead on most pages |
+| PrestaShop | 0 to +0.8%, level (database-bound) |
+
+The interpreter itself is about 13% faster. In a full application the gain shrinks to what PHP
+execution is of the request time, and database or I/O-bound pages see little difference.
+
 ## Verifying images
 
 Every published digest has an SBOM, max-mode SLSA provenance, a keyless Cosign signature bound to

@@ -1,105 +1,31 @@
-# php: PHP 7.0-8.5, compiled from source, PGO-trained on real apps
+# lotuswebagency/php
 
-PHP 7.0 through 8.5, compiled from source on Wolfi (`cgr.dev/chainguard/wolfi-base`, pinned by
-digest) with profile-guided optimization (PGO) trained on real PrestaShop, WordPress, Laravel,
-Symfony and Drupal applications. Binaries are hardened at the ELF level, Snuffleupagus virtual
-patching is available, and a read-only root filesystem is supported. A complete hardened setup:
-[Hardened deployment](https://github.com/LotusWebAgency/php#hardened-deployment); the [Image contract](https://github.com/LotusWebAgency/php#image-contract) lists the
-facts a deployment script or agent needs.
+**PHP 7.0 to 8.5, compiled from source, PGO-trained on real applications, hardened, with the
+extensions you need already inside.**
 
-Source and full docs: [github.com/LotusWebAgency/php](https://github.com/LotusWebAgency/php).
-Replaces `dementev/php-fpm-with-ext` ([migration notes](https://github.com/LotusWebAgency/php#migrating-from-php-fpm-with-ext)).
+Stock PHP images are built with generic flags, carry a full Debian or Alpine userland, and leave
+every project to compile its own extensions. This image is built for production PHP: the
+interpreter is optimized on real PrestaShop, WordPress, Laravel, Symfony and Drupal traffic, 72
+extensions are ready to use, and the image runs non-root on a minimal, signed Wolfi base.
 
-## Tags
+- **Faster PHP.** Profile-guided optimization (PGO) trained on five real application stacks, plus
+  ThinLTO on 8.5: about 13% faster than the official `php:8.5` image on CPU-bound code and 2 to 4%
+  more requests per second on Laravel ([benchmarks](https://github.com/LotusWebAgency/php#benchmarks)).
+- **Batteries included.** 53 extensions compiled in (redis, imagick, igbinary, apcu, memcached,
+  zstd and the core set). 19 more load with one variable: xdebug, mongodb, swoole, amqp and others.
+- **Configured by environment.** Memory, opcache, JIT, uploads and the FPM pool are `PHP_*`
+  variables. The FPM pool and opcache size themselves from the container's memory limit.
+- **Secure by default.** Non-root (`www-data`), PIE, full RELRO, `_FORTIFY_SOURCE=3`, CET or
+  PAC/BTI, no setuid bits, read-only root filesystem support and optional Snuffleupagus rulesets
+  for WordPress, PrestaShop and Laravel.
+- **Verifiable.** Every image passes a Trivy gate (no fixable HIGH or CRITICAL findings), is
+  signed with Cosign and carries an SBOM and SLSA provenance.
+- **Every version, both architectures.** 11 PHP versions, 6 flavors, `linux/amd64` and
+  `linux/arm64`, rebuilt weekly.
 
-All 11 versions ship all six flavors for `linux/amd64` and `linux/arm64`. Support status and EOL
-dates are upstream's ([php.net](https://www.php.net/supported-versions.php)) and are also image labels.
-
-| PHP | Compiler | `-v3` | Support | EOL date |
-|---|---|---|---|---|
-| `7.0` | gcc | no | end-of-life | 2019-01-10 |
-| `7.1` | gcc | no | end-of-life | 2019-12-01 |
-| `7.2` | gcc | no | end-of-life | 2020-11-30 |
-| `7.3` | gcc | no | end-of-life | 2021-12-06 |
-| `7.4` | gcc | no | end-of-life | 2022-11-28 |
-| `8.0` | gcc | no | end-of-life | 2023-11-26 |
-| `8.1` | gcc | no | end-of-life | 2025-12-31 |
-| `8.2` | gcc | no | security | 2026-12-31 |
-| `8.3` | gcc | no | security | 2027-12-31 |
-| `8.4` | gcc | yes | active | 2028-12-31 |
-| `8.5` | clang | yes | active | 2029-12-31 |
-
-End-of-life tags are still published and rebuilt weekly for base-image and package updates, but PHP
-8.1 and below get no upstream security fixes. Policy:
-[SUPPORT.md](https://github.com/LotusWebAgency/php/blob/main/SUPPORT.md).
-
-### Older PHP versions
-
-- 7.0-8.0 link a vendored OpenSSL 1.1.1w, ICU, libxml2 and libxslt statically.
-- mysqli/PDO support `caching_sha2_password` from 7.4. 7.1-7.3 need `mysql_native_password`
-  accounts on MySQL 8 and cannot reach MySQL 9. 7.0 also needs the server's default plugin set to
-  `mysql_native_password`. 7.0 and 7.1 speak TLS 1.0 only, which MySQL 8.4 and MariaDB 11 refuse.
-- No JIT below 8.0 (8.0: amd64 only).
-
-All caveats and workarounds: [Older PHP versions](https://github.com/LotusWebAgency/php/blob/main/README.md#older-php-versions).
-
-| Tag shape | Example | Meaning |
-|---|---|---|
-| `{version}-{flavor}` | `8.5-fpm` | Every published image. |
-| `{version}-{flavor}-v3` | `8.4-fpm-v3` | Built for `x86-64-v3` / `armv9-a` instead of the `x86-64-v2` / `armv8-a` baseline. 8.4 and 8.5 only. |
-| `{version}`, `latest` | `8.5`, `latest` | The default version's `fpm` image. No `slim` alias. |
-| `{release}-{flavor}[-v3]` | `8.5.13-fpm` | Full patch version, read from the built image after tests and the Trivy gate. |
-
-`-v3` needs a newer CPU. On older amd64 the image refuses to start
-(`this build requires an x86-64-v3 CPU`, exit 127). On arm64 there is no check and an unsupported core
-gets SIGILL: `armv9-a` code needs Neoverse N2/V2-class cores (Graviton4, Axion, Cobalt 100, Grace),
-not Graviton2/3, Ampere Altra or Apple silicon. Use the baseline tag on a Mac.
-
-The amd64 baseline is `x86-64-v2` (SSE4.2 and POPCNT; Intel Nehalem and newer, AMD Bulldozer and
-newer), not plain `x86-64`, because Wolfi's packages are built for it. Both baselines and amd64
-`-v3` tune generic; arm64 `-v3` tunes for `neoverse-v2`. The vendored ImageMagick and heif stack are
-baseline builds in every image.
-
-## Flavors
-
-| Flavor | Contents |
-|---|---|
-| `fpm` | PHP-FPM on `:9000` for a FastCGI-speaking reverse proxy. `STOPSIGNAL SIGQUIT` and a FastCGI `HEALTHCHECK` that needs no web server. |
-| `cli` | `php -a` by default. Scripts, cron jobs, queue workers. |
-| `fpm-slim`, `cli-slim` | `fpm` and `cli` without `apk`, curl and database clients. See below. |
-| `cli-builder` | `cli` plus git, rsync, patch, make, brotli, sqlite3, jq, Node.js 26 with npm 12.2.3 and corepack, semantic-release and Composer. No compiler. For build stages. |
-| `ext-builder` | `cli` plus gcc, g++, make, autoconf, pkg-config, glibc and Linux headers and the PHP headers with `phpize`. Runs as root. Extensions take Wolfi's default `-march`/`-mtune`; `-v3` presets `CFLAGS`/`CXXFLAGS`. For build stages. |
-
-All images run `tini` as PID 1. All but `ext-builder` run as `www-data` (UID and GID 33).
-
-### Base image and tools
-
-The base is Wolfi, a glibc distribution, with `packages.wolfi.dev/os` as the only apk repository.
-Every flavor except the slim ones has `apk`, bash, curl, nano, less, procps, tzdata, ca-certificates, zip, unzip, zstd, xz,
-bzip2, the PostgreSQL 18 client (`psql`, `pg_dump`, `pg_restore`) and the MariaDB 13.1 client.
-`mysql`, `mysqldump`, `mysqladmin` and `mysqlcheck` are wrapper scripts that `exec` `mariadb`,
-`mariadb-dump`, `mariadb-admin` and `mariadb-check`. They log in with every MySQL, Percona and
-MariaDB password plugin, including `caching_sha2_password`, and use TLS when the server offers it
-(`/etc/my.cnf`; `--ssl-verify-server-cert` to verify). `php-fcgi` is a FastCGI client
-in every flavor (Wolfi has no `cgi-fcgi`).
-
-There is no apt, dpkg, `ldd`, `getent`, `useradd` or other shadow tool. `fpm` and `cli` have no perl;
-`cli-builder` and `ext-builder` do, because git and autoconf need it.
-
-### Slim flavors
-
-`fpm-slim` and `cli-slim` have the same PHP build as `fpm` and `cli` (byte-identical binaries,
-extensions and ini, checked in CI) and the same entrypoint and healthcheck, in an image
-about 45 MB smaller. Tags: `8.5-fpm-slim`, `8.5.13-cli-slim`, `8.5-fpm-slim-v3`.
-
-- Removed: `apk`, curl, nano, less, procps, zip, zstd, the PostgreSQL client, the MariaDB client and
-  `mysql*` wrappers, and every other native binary (no `openssl` command, memcached or tiff tools). Kept: bash,
-  `sh`, tini, unzip, bzip2, xz and a busybox applet allowlist ([list](https://github.com/LotusWebAgency/php/blob/main/README.md#slim-flavors)).
-- Not a sandbox: PHP still has curl, sockets, ftp, pcntl and posix, and `busybox <applet>` still
-  reaches every applet; a pruned name only fails as a bare command.
-- No `update-ca-certificates` (mount a CA bundle or set `openssl.cafile`) and no curl for custom
-  healthchecks. To add a runtime library, use the full flavor, or `apk add` in a
-  stage from the matching full tag and `COPY` the files.
+[GitHub](https://github.com/LotusWebAgency/php) ·
+[Full documentation](https://github.com/LotusWebAgency/php#readme) ·
+[Lotus Web Agency](https://lotuswebagency.com/)
 
 ## Quick start
 
@@ -110,313 +36,153 @@ services:
     volumes:
       - ./:/app
     environment:
-      PHP_TIMEZONE: Europe/Bangkok
       PHP_MEMORY_LIMIT: 512M
+      PHP_TIMEZONE: UTC
+      PHP_EXT_ENABLE: xdebug
 ```
 
-Point your FastCGI proxy at `php:9000`. A multi-stage build:
+Point your web server's FastCGI at `php:9000`. To build an application image:
 
 ```dockerfile
 FROM lotuswebagency/php:8.5-cli-builder AS build
-WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --optimize-autoloader
 COPY . .
 
 FROM lotuswebagency/php:8.5-fpm
-COPY --from=build /app /app
+COPY --from=build --chown=root:root /app /app
 ```
 
-## Image contract
+## Tags
 
-Facts a deployment script, CI job or coding agent needs. All hold for every tag unless a row says otherwise.
+Tags follow `{version}-{flavor}`, for example `8.5-fpm` or `8.4-cli`. Versions: `7.0` to `8.5`.
+`latest` and `8.5` are `8.5-fpm`. `8.5.13-fpm` names the exact patch release.
 
-| Item | Value |
+| Flavor | Use |
 |---|---|
-| Entrypoint | `/usr/bin/tini -- docker-php-entrypoint`. tini is already PID 1: do not add `--init` / `init: true` (tini warns). |
-| Default command | `fpm`, `fpm-slim`: `php-fpm -F`. `cli`, `cli-slim`: `php -a`. `cli-builder`, `ext-builder`: `bash`. |
-| Working directory | `/app`, owned by `www-data`. |
-| Port | `fpm`, `fpm-slim`: 9000/tcp, FastCGI only (no HTTP). Status `/fpm-status`, ping `/fpm-ping`. |
-| Healthcheck | `fpm` and `fpm-slim` only, baked: `php-fpm-healthcheck` (FastCGI, no web server needed; `PHP_FPM_PING_RESPONSE` is a literal substring). |
-| Logs | stderr only; no log files. |
-| Writable paths at runtime | `/tmp` only, plus whatever the application itself writes. |
-| Configuration | `PHP_*` environment variables, applied at start. Drop-in ini files go in `/usr/local/etc/php/conf.d/` and must sort after `10-php.ini`. |
-| Extensions | 53 compiled in; 19 shared, loaded with `PHP_EXT_ENABLE`. List: `php -m`. |
-| Snuffleupagus | Off by default. `PHP_SNUFFLEUPAGUS=<ruleset>`; rulesets in `/usr/local/etc/php/snuffleupagus/`. PHP 7.2+. |
-| `docker exec` | `docker exec <c> docker-php-entrypoint php ...` sees the env-driven ini; plain `docker exec <c> php ...` does not. |
-| Package manager | `apk` (Wolfi); none in the slim flavors. No apt, `pecl` or `docker-php-ext-install`. |
-| Pinning | Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` for reproducible deploys. |
+| `fpm` | PHP-FPM on port 9000, with a FastCGI healthcheck. |
+| `cli` | Scripts, cron jobs, queue workers. |
+| `fpm-slim`, `cli-slim` | The same PHP, about 45 MB smaller: no `apk`, curl or database clients. |
+| `cli-builder` | Build stages: Composer, Node.js 26, npm, git. |
+| `ext-builder` | Build stages that compile extra PHP extensions (`phpize`, gcc). |
 
-## Configuration
+PHP 8.4 and 8.5 also ship `-v3` tags (`8.5-fpm-v3`) built for newer CPUs: x86-64-v3 or Neoverse
+N2/V2 class arm64. On Apple silicon, Graviton2 or Graviton3, use the default tags. PHP 8.1 and older
+are end-of-life upstream; they are still rebuilt but get no PHP security fixes
+([support policy](https://github.com/LotusWebAgency/php/blob/main/SUPPORT.md)).
 
-The entrypoint turns environment variables into ini files and FPM pool settings once at start. A
-variable that is set but empty, or contains a newline, stops the container with a message naming it.
+Tags move with patch releases and weekly rebuilds. Pin `@sha256:...` in production.
+
+## Environment variables
 
 | Variable | Default | Sets |
 |---|---|---|
-| `PHP_MEMORY_LIMIT` | fpm `256M`, cli and ext-builder `512M`, cli-builder `-1` | `memory_limit` |
-| `PHP_MAX_EXECUTION_TIME` | fpm `300`, others `0` | `max_execution_time` |
-| `PHP_MAX_INPUT_TIME`, `PHP_MAX_INPUT_VARS` | `120`, `10000` | `max_input_time`, `max_input_vars` |
-| `PHP_UPLOAD_MAX_FILESIZE`, `PHP_POST_MAX_SIZE` | `128M`, `128M` | `upload_max_filesize`, `post_max_size` |
+| `PHP_MEMORY_LIMIT` | fpm `256M`, cli `512M` | `memory_limit` |
+| `PHP_MAX_EXECUTION_TIME` | fpm `300`, cli `0` | `max_execution_time` |
+| `PHP_UPLOAD_MAX_FILESIZE`, `PHP_POST_MAX_SIZE` | `128M` | Upload limits |
 | `PHP_TIMEZONE` | unset | `date.timezone` |
-| `PHP_ERROR_REPORTING` | `E_ALL & ~E_DEPRECATED` | `error_reporting` |
-| `PHP_DISPLAY_ERRORS` | `Off` | `display_errors`. Errors go to stderr regardless. |
-| `PHP_DISABLE_FUNCTIONS` | fpm: `passthru, shell_exec, exec, system, show_source, dl, popen, pcntl_exec`. cli, ext-builder: unset; the same list is baked into `10-php.ini`. cli-builder: none | Adds to the baked and mounted-ini lists, never replaces them. `proc_open` stays enabled for Composer. |
-| `PHP_OPCACHE_ENABLE` | `1` | `opcache.enable` |
-| `PHP_OPCACHE_MEMORY` | one eighth of the memory limit, 256-512 MB, at most half the limit | `opcache.memory_consumption`. Under 512 MB the floor gives way to half the limit and the JIT buffer default shrinks to a quarter of it. |
-| `PHP_OPCACHE_INTERNED_STRINGS` | opcache memory / 8, 8-32 MB (max half of it, even when set; 7.0-7.2: a fifth, max 16) | `opcache.interned_strings_buffer` |
-| `PHP_OPCACHE_VALIDATE_TIMESTAMPS`, `PHP_OPCACHE_REVALIDATE_FREQ` | `1`, `2` | Set validation to `0` when deploys replace the whole tree. |
+| `PHP_DISPLAY_ERRORS` | `Off` | Errors always go to stderr |
+| `PHP_DISABLE_FUNCTIONS` | fpm: `exec`, `system`, `shell_exec` and similar | Adds to the built-in list |
+| `PHP_OPCACHE_VALIDATE_TIMESTAMPS` | `1` | Set `0` when code is baked into the image |
+| `PHP_OPCACHE_MEMORY` | from the memory limit | `opcache.memory_consumption` |
+| `PHP_OPCACHE_JIT` | `tracing` | `opcache.jit` (8.1+) |
 | `PHP_OPCACHE_PRELOAD` | unset | `opcache.preload` |
-| `PHP_OPCACHE_JIT`, `PHP_OPCACHE_JIT_BUFFER` | `tracing` (8.0, 8.1: `disable`), `64M` | PHP 8.1+, and 8.0 on amd64 (8.0 on arm64 has no JIT). |
-| `PHP_OPCACHE_HUGE_CODE_PAGES`, `PHP_ZEND_ALLOC_HUGE_PAGES` | off | `true` sets `opcache.huge_code_pages=1` / `USE_ZEND_ALLOC_HUGE_PAGES=1`. The host needs transparent huge pages in `madvise` or `always` mode; [details](https://github.com/LotusWebAgency/php#configuration). |
-| `PHP_EXT_ENABLE` | unset | Comma-separated shared extensions to load, for example `ldap,uuid`. |
-| `PHP_SNUFFLEUPAGUS` | unset | `default`, `wordpress`, `prestashop`, `laravel`, or a custom ruleset name. |
-| `PHP_CHMOD_SHIM` | `0` | `true` enables the PrestaShop `chmod(0)` cache-bug shim. |
-| `PHP_INI_SCAN_DIR` | image default | Standard PHP variable. The baked `conf.d` is added back in. |
+| `PHP_EXT_ENABLE` | unset | Shared extensions to load, e.g. `ldap,uuid` |
+| `PHP_SNUFFLEUPAGUS` | unset | `default`, `wordpress`, `prestashop` or `laravel` |
+| `PHP_FPM_MAX_CHILDREN` | from the memory limit | FPM pool size; `PHP_FPM_WORKER_MEMORY` (64 MB) tunes it |
+| `PHP_FPM_PM`, `PHP_FPM_MAX_REQUESTS` | `dynamic`, `1000` | FPM process manager |
 
-`fpm` only: `PHP_FPM_PM` (`dynamic`), `PHP_FPM_MAX_REQUESTS` (`1000`), `PHP_FPM_LISTEN`
-(`0.0.0.0:9000`), `PHP_FPM_STATUS_PATH` (`/fpm-status`), `PHP_FPM_ACCESS_LOG` (`/proc/self/fd/2`),
-`PHP_FPM_SLOWLOG_TIMEOUT` (`10s`), `PHP_FPM_REQUEST_TERMINATE_TIMEOUT` (`600s`), `PHP_FPM_EMERGENCY_RESTART_THRESHOLD` / `_INTERVAL` (`10`, `1m`). `PHP_FPM_MAX_CHILDREN`, `PHP_FPM_START_SERVERS`,
-`PHP_FPM_MIN_SPARE` and `PHP_FPM_MAX_SPARE` are autotuned from the container memory limit and
-`PHP_FPM_WORKER_MEMORY` (default `64` MB per worker). A value you set is used exactly and the
-others adjust to stay consistent. Without a memory limit the entrypoint assumes 512 MB and says so.
-The full variable reference and the autotuning rules are in the
-[README](https://github.com/LotusWebAgency/php#configuration).
+Drop-in ini files go in `/usr/local/etc/php/conf.d/` and must sort after `10-php.ini`. The full list,
+the autotuning rules and the Kubernetes setup are in the
+[configuration reference](https://github.com/LotusWebAgency/php#configuration).
 
-### Read-only root filesystem
+## Image facts
 
-`fpm`, `cli` and `cli-builder` run with a read-only root and one writable mount, `/tmp`:
+- Entrypoint `tini` (do not add `--init`), working directory `/app`, user `www-data` (UID 33).
+- Logs go to stderr. The only path the image writes is `/tmp`.
+- Package manager is `apk`. There is no `apt`, `pecl` or `docker-php-ext-install`: compile extra
+  extensions in an `ext-builder` stage
+  ([example](https://github.com/LotusWebAgency/php#adding-your-own-extension)).
+- `mysql`, `mysqldump` and `psql` clients are in every non-slim image.
+
+## Hardened deployment
 
 ```yaml
 services:
   php:
     image: lotuswebagency/php:8.5-fpm
     read_only: true
-    tmpfs:
-      - /tmp:size=256m
-    environment:
-      PHP_EXT_ENABLE: ldap,uuid
-```
-
-`/tmp` holds sessions, upload temp files and the env-driven ini (in a private mode-0700
-directory when `conf.d` is not writable). Size it for the largest upload times concurrent uploads,
-plus sessions; it counts against the memory limit. `cli-builder` needs
-`/tmp:exec,size=256m` because `npx` runs packages from `/tmp`.
-
-Without a writable `/tmp`, `PHP_EXT_ENABLE` and `PHP_SNUFFLEUPAGUS` refuse to start, and other
-`PHP_*` ini variables are ignored with a warning naming each. The application's own writes and a
-FastCGI unix socket need their own writable mounts. Details:
-[README](https://github.com/LotusWebAgency/php#read-only-root-filesystem).
-
-## Hardened deployment
-
-The image is already non-root, with setuid bits stripped, ELF-hardened binaries and a baked
-`disable_functions` list. A production `fpm` container adds the controls below, which leave
-workers with an empty capability set and `NoNewPrivs`; it still starts healthy and serves requests.
-
-```yaml
-services:
-  php:
-    image: registry.example.com/myapp:1.0     # built from lotuswebagency/php, see below
-    read_only: true
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,nodev,size=256m
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=256m"]
     cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    pids_limit: 256
-    mem_limit: 1g                             # also sizes the FPM pool and opcache
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
     environment:
-      PHP_SNUFFLEUPAGUS: laravel              # default | wordpress | prestashop | laravel | your own
-      PHP_OPCACHE_JIT: disable                # drops Snuffleupagus's JIT warning
-      PHP_OPCACHE_VALIDATE_TIMESTAMPS: "0"    # the code never changes inside the container
-    volumes:
-      - storage:/app/storage                  # only the application's own writable paths
-    networks: [backend]                       # reachable by the web server only
-volumes:
-  storage:
-networks:
-  backend:
-    internal: true
+      PHP_SNUFFLEUPAGUS: laravel
+      PHP_OPCACHE_VALIDATE_TIMESTAMPS: "0"
 ```
 
-Bake the code into the image, root-owned, so `www-data` can read but not modify it.
-`COPY --from` keeps the build stage's owner (UID 33 here), hence `--chown=root:root`:
+Details and the Kubernetes `securityContext`:
+[Hardened deployment](https://github.com/LotusWebAgency/php#hardened-deployment).
 
-```dockerfile
-FROM lotuswebagency/php:8.5-cli-builder AS build
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
-COPY . .
-RUN composer dump-autoload --no-dev --classmap-authoritative
+## Benchmarks
 
-FROM lotuswebagency/php:8.5-fpm@sha256:...
-COPY --from=build --chown=root:root /app /app
-USER root
-RUN mkdir -p /app/storage /app/bootstrap/cache \
- && chown -R www-data:www-data /app/storage /app/bootstrap/cache
-USER www-data
-```
+Measured in December 2026 on an idle Xeon E-2286G (6 cores) against the official `php:8.5.13`
+image, with identical effective settings on both sides (checked by diffing the ini values before
+any timing).
 
-A named volume at `/app/storage` starts with the image's contents and owner. A bind mount of
-the code (`./:/app:ro`) works too.
+**CPU-bound workload** (`tests/bench/workload.php`, held out of the PGO training; one pinned core,
+15 interleaved runs, median time, lower is better):
 
-What each setting needs:
+| Mode | `lotuswebagency/php:8.5-cli` | `php:8.5.13-cli` | Difference |
+|---|---|---|---|
+| opcache off | 0.301 s | 0.345 s | 12.8% faster |
+| opcache on, JIT off | 0.299 s | 0.347 s | 13.8% faster |
+| JIT tracing | 0.290 s | 0.334 s | 13.1% faster |
 
-- **`read_only` and `/tmp`.** `/tmp` is the only path the image writes. `noexec` is fine for `fpm`
-  and `cli`; `cli-builder` needs `exec` for `npx`. See [Read-only root filesystem](https://github.com/LotusWebAgency/php#read-only-root-filesystem).
-- **`cap_drop: [ALL]`.** Nothing in `fpm` or `cli` needs a capability. The FPM master already runs as
-  `www-data`, so the log notes that the pool's `user` and `group` lines are ignored; that is expected.
-  Keep `PHP_FPM_LISTEN` above port 1024.
-- **`no-new-privileges`.** No setuid binary is left; this closes the path for anything added later.
-- **Snuffleupagus.** Pick the ruleset that matches the application, or start a custom one from
-  `default` (see [Hardening](https://github.com/LotusWebAgency/php#hardening)). Rulesets are for serving: run Composer and other build steps in `cli-builder` without one. Snuffleupagus hooks the executor, so PHP turns the JIT off
-  and logs a startup warning. `PHP_OPCACHE_JIT=disable` removes the warning; `off` does not, because it keeps the JIT buffer.
-- **`PHP_DISABLE_FUNCTIONS`.** Adds names to the baked list and a mounted ini's (as in PHP, only the
-  last mounted `disable_functions` counts), for example `proc_open` when nothing starts processes
-  (Composer, Symfony Process and Laravel queues do). It refuses to
-  start if a name does not end up disabled: a later-sorting ini replaces the list, or a bare
-  `--read-only` has no writable `/tmp`. `php -n`, `-c` or `-d disable_functions=` bypasses the check.
-- **Limits.** `pids_limit` bounds runaway forks; the memory limit bounds the container and sizes FPM
-  and opcache.
-- **Network.** FastCGI on 9000 is for the web server only. Never publish it to the host.
+**Real applications** behind nginx and PHP-FPM (6 static workers, the official image extended with
+the same extensions the apps need, same ini, wrk, 4 interleaved runs per side, JIT off and on):
 
-The `docker run` flags and the Kubernetes `securityContext` for the same setup are in the
-[README](https://github.com/LotusWebAgency/php#hardened-deployment).
+| Application | Requests per second, ours vs official |
+|---|---|
+| Laravel | +2.2 to +4.3%, ahead in every run |
+| WordPress | -1.4 to +3.4%, ahead on most pages |
+| PrestaShop | 0 to +0.8%, level (database-bound) |
 
-## Extensions
+The interpreter itself is about 13% faster. In a full application the gain shrinks to what PHP
+execution is of the request time, and database or I/O-bound pages see little difference.
 
-73 extensions, defined in
-[`php/ext.json`](https://github.com/LotusWebAgency/php/blob/main/php/ext.json); 72 are built (`imap`
-is registered but not built: Wolfi has no c-client library).
-
-**53 are compiled in**: the usual core set plus `igbinary`, `redis`, `imagick`, `memcached`, `apcu`
-and `zstd`. **19 are shared modules**, loaded with `PHP_EXT_ENABLE`: `amqp`, `brotli`, `bz2`,
-`event`, `ffi` (7.4+), `ldap`, `lz4`, `mcrypt` (7.x), `mongodb` (8.1+), `msgpack`,
-`pcov` (7.1+), `protobuf` (8.2+), `snuffleupagus` (7.2+), `swoole` (8.2+), `tidy`,
-`uuid`, `xdebug`, `xmlrpc` (7.x), `yaml`. An unknown or unavailable name is refused with a list of
-what the image has.
-
-`imagick` reads HEIC and AVIF but does not write them. Its [policy](https://github.com/LotusWebAgency/php#hardening)
-caps resources and allows rasters only; replace `/opt/imagemagick/etc/ImageMagick-7/policy.xml`.
-There is no `ssh2` extension: use [phpseclib](https://phpseclib.com/) for SSH and SFTP,
-or compile `ssh2` in an `ext-builder` stage.
-
-### Adding your own extension
-
-The images carry no `pecl`, `pear` or `docker-php-ext-install`. Compile in an `ext-builder` stage and
-copy only the `.so`:
-
-```dockerfile
-FROM lotuswebagency/php:8.5-ext-builder AS ext
-ARG MYEXT_VERSION=1.2.3
-ARG MYEXT_SHA256=<sha256 of the tarball>
-RUN apk add --no-cache libmyext-dev
-RUN set -eux; \
-    curl -fsSLo /tmp/myext.tgz "https://example.com/myext-${MYEXT_VERSION}.tgz"; \
-    echo "${MYEXT_SHA256}  /tmp/myext.tgz" | sha256sum -c -; \
-    mkdir /src; \
-    tar -xzf /tmp/myext.tgz -C /src --strip-components=1; \
-    cd /src; \
-    phpize; \
-    ./configure; \
-    make -j"$(nproc)"; \
-    make install INSTALL_ROOT=/out
-
-FROM lotuswebagency/php:8.5-fpm
-COPY --from=ext /out/ /
-USER root
-RUN apk add --no-cache libmyext
-USER www-data
-ENV PHP_EXT_ENABLE=myext
-```
-
-- Use the same PHP version tag in both stages, ideally pinned by digest. An extension built for one
-  PHP minor does not load in another. For a `-v3` runtime use `ext-builder-v3`.
-- Install runtime libraries (not `-dev` packages) in the final stage as root, then return to
-  `www-data`.
-- Package names are Wolfi's, not Debian's: `apk search` finds a package by name,
-  `apk info -W /usr/lib/libfoo.so.1` the owner of a file. On 8.1 and later PHP uses
-  OpenSSL 4, so the header package is `openssl-4.0-dev`. `openssl-dev` is the OpenSSL 3 package and conflicts with it.
-- For a `zend_extension` other than xdebug, opcache or snuffleupagus, put a
-  `zend_extension=myext.so` file in `/usr/local/etc/php/conf.d/` instead of using `PHP_EXT_ENABLE`.
-
-## Hardening
-
-Measured on the shipped ELF binaries: PIE, full RELRO (`GNU_RELRO`
-and `BIND_NOW`), non-executable stack, `-fstack-protector-strong`, `_FORTIFY_SOURCE=3`, and
-`-fcf-protection=full` on amd64. On arm64, PAC and BTI (`-mbranch-protection=standard`) are compiled
-in.
-
-lld writes the GNU property note for BTI (arm64) and IBT/SHSTK (amd64) only if every input has it;
-the images do not assert it. The compilers run with zero-initialized locals, no null-check deletion,
-wrapping signed overflow and no strict aliasing. Links use packed relative relocations (`-z
-pack-relative-relocs`, `DT_RELR`). Every setuid and setgid bit inherited from the base image is
-stripped. Busybox's raw-socket and interface applets (`ping`, `netstat`, `traceroute` and the rest)
-are removed; `curl` stays. A derived image that runs `apk add` gets the busybox links back and can
-prune them again. PHP 7.0-8.4 build with GCC 16.2 (PGO, no LTO) and 8.5 with clang 19 (PGO and
-ThinLTO), both from Wolfi packages. The baked ini sets `zend.assertions=-1` (not on cli-builder),
-`session.upload_progress.enabled=0`, `mysqli.allow_local_infile=0` and, on PHP 8.5, `fatal_error_backtraces=Off`.
-
-Snuffleupagus is compiled in but off. `PHP_SNUFFLEUPAGUS=<ruleset>` turns it on. For your own
-rules, mount `/usr/local/etc/php/snuffleupagus/<name>.rules` read-only and set `PHP_SNUFFLEUPAGUS=<name>`
-(lowercase, digits, `-`, `_`; never a path). A custom file replaces the baked one; copy `default.rules`
-to start. Laravel's `schedule:run` works under every ruleset. `sp.xxe_protection` is
-off: it does not hold across requests, and on PHP 7 it disables your own `libxml_disable_entity_loader(true)`.
-
-## Verifying images
-
-Every published digest has an SBOM, max-mode SLSA provenance, a keyless Cosign signature, signed test
-results, and OpenVEX statements where an accepted finding applies (currently `cli-builder`).
+## Verify the image
 
 ```sh
-cosign verify \
+cosign verify lotuswebagency/php:8.5-fpm \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity 'https://github.com/LotusWebAgency/php/.github/workflows/ci.yml@refs/heads/main' \
-  lotuswebagency/php:8.5-fpm
+  --certificate-identity 'https://github.com/LotusWebAgency/php/.github/workflows/ci.yml@refs/heads/main'
 ```
 
-Use cosign 3. Signatures and attestations are created in the GHCR staging repository
-`ghcr.io/lotuswebagency/php/release` and copied digest for digest to Docker Hub before any tag moves. A release matching `develop`'s inputs copies
-those tested images; their provenance names the `develop` commit. Verify commands: [README](https://github.com/LotusWebAgency/php#verifying-images).
+## Migrating
 
-CI verifies the base image's Chainguard cosign signature before building on it, and every image
-carries `org.opencontainers.image.base.name` and `.digest` labels.
+- From `dementev/php-fpm-with-ext`: every tag has a same-named successor
+  ([notes](https://github.com/LotusWebAgency/php#migrating-from-php-fpm-with-ext)).
+- From a Debian or Alpine PHP image:
+  [package and path differences](https://github.com/LotusWebAgency/php#moving-from-a-debian-or-alpine-base).
 
-Pull requests and `develop` pushes build and test without publishing to Docker Hub. A Trivy gate
-fails the build on any fixable CRITICAL or HIGH finding. Two findings are accepted, both without an upstream fix: CVE-2026-93687 (braces 3.0.3 in `cli-builder`'s
-semantic-release, HIGH) and CVE-2026-15534 (perl 5.44.0 in `ext-builder`, MEDIUM); see
-[Accepted findings](https://github.com/LotusWebAgency/php/blob/main/SECURITY.md#accepted-findings).
-They are suppressed through the `.trivyignore` generated from `vex/php.openvex.json`, so a scan
-without that file shows them. Trivy reads the apk database, so it cannot see libraries built from source
-(static or under `/opt`): ImageMagick in every image, OpenSSL 1.1.1w, ICU,
-libxml2 and libxslt in the 7.0-8.0 builds (the last two are Debian trixie's 2.9.14 and 1.1.35 with
-Debian's security patches), curl in 7.0-7.2. Those are tracked by hand through `deps/versions.lock`, as are the
-`mariadb-dump`, `mariadb-admin` and `mariadb-check` binaries copied into the image. Reporting
-channel: [SECURITY.md](https://github.com/LotusWebAgency/php/blob/main/SECURITY.md).
+## More images from Lotus Web Agency
 
-Two more gates fail the build on any finding in CISA's Known Exploited Vulnerabilities catalog, fixed or not, and on any AGPL-licensed package.
-
-## Moving from a Debian or Alpine base
-
-Package, path and OpenSSL differences from a Debian or Alpine PHP image:
-[README](https://github.com/LotusWebAgency/php/blob/main/README.md#moving-from-a-debian-or-alpine-base).
-
-## Related images
-
-| Image | Role |
+| Image | What it is |
 |---|---|
-| [`dementev/angie`](https://hub.docker.com/r/dementev/angie) | Reverse proxy and TLS terminator |
-| [`dementev/nginx`](https://hub.docker.com/r/dementev/nginx) | Static sites and SPAs behind that proxy |
 | **[`lotuswebagency/php`](https://hub.docker.com/r/lotuswebagency/php)** (this image) | PHP 7.0 to 8.5 compiled from source with PGO, hardened |
-| [`dementev/mysql-percona`](https://hub.docker.com/r/dementev/mysql-percona) | Percona Server for MySQL 8.4 LTS |
-| [`dementev/adminer`](https://hub.docker.com/r/dementev/adminer) | Adminer 6 with every supported driver |
+| [`lotuswebagency/nginx-nodejs`](https://hub.docker.com/r/lotuswebagency/nginx-nodejs) | Rootless Node.js runtime behind Nginx, with sanitized logs and optional Loki delivery |
+| [`lotuswebagency/mysql-percona`](https://hub.docker.com/r/lotuswebagency/mysql-percona) | Percona Server for MySQL 8.4 and 9.7 LTS with XtraBackup, compiled with PGO, hardened |
+| [`dementev/angie`](https://hub.docker.com/r/dementev/angie) | Reverse proxy and TLS terminator |
+| [`dementev/nginx`](https://hub.docker.com/r/dementev/nginx) | Static sites and SPAs behind a proxy |
+| [`dementev/adminer`](https://hub.docker.com/r/dementev/adminer) | Adminer 6 with every supported database driver |
 
-## Maintainer
+## About
 
 Built and maintained by [Vasilii Dementev](https://vasiliidementev.com) at
-[Lotus Web Agency](https://lotuswebagency.com). Issues and pull requests:
-[github.com/LotusWebAgency/php](https://github.com/LotusWebAgency/php).
+[Lotus Web Agency](https://lotuswebagency.com/). All our open-source
+work: [lotuswebagency.com/open-source](https://lotuswebagency.com/open-source/).
 
-Packaging in this repository is MIT licensed. PHP and the bundled extensions keep their own upstream
-licenses.
+Issues and pull requests: [GitHub](https://github.com/LotusWebAgency/php). Security reports:
+[SECURITY.md](https://github.com/LotusWebAgency/php/blob/main/SECURITY.md). Packaging is MIT
+licensed; PHP and the bundled extensions keep their own licenses.
