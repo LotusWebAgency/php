@@ -710,7 +710,15 @@
       "php": ">=7.0",
       "configure": "--with-event-core --with-event-libevent-dir",
       "libs": ["libevent-dev"],
-      "why": "Opt-in libevent-backed async I/O for custom Laravel worker processes"
+      "why": "Opt-in libevent-backed async I/O for custom Laravel worker processes. The default pin (4.0.2) declares an 8.1.0 floor, so 7.0-8.0 pin 3.2.0, the newest release that declares support for them",
+      "overrides": {
+        "7.0": {"version": "3.2.0"},
+        "7.1": {"version": "3.2.0"},
+        "7.2": {"version": "3.2.0"},
+        "7.3": {"version": "3.2.0"},
+        "7.4": {"version": "3.2.0"},
+        "8.0": {"version": "3.2.0"}
+      }
     },
     {
       "name": "snuffleupagus",
