@@ -85,13 +85,13 @@ class TestValidate(unittest.TestCase):
             d["statements"][0].update(status="not_affected", justification="vulnerable_code_not_in_execute_path")
             d["statements"][0].pop("action_statement")
         self.assertEqual(self.problems_after(edit), [])
-        self.assertIn("CVE-2026-93687 exp:", vex.trivyignore(self.doc))
+        self.assertIn(f"{self.doc['statements'][0]['vulnerability']['name']} exp:", vex.trivyignore(self.doc))
 
     def test_under_investigation_is_never_ignored(self):
         def edit(d):
             d["statements"][0]["status"] = "under_investigation"
         self.assertEqual(self.problems_after(edit), [])
-        self.assertNotIn("CVE-2026-93687", vex.trivyignore(self.doc))
+        self.assertNotIn(self.doc["statements"][0]["vulnerability"]["name"], vex.trivyignore(self.doc))
 
     def test_every_statement_needs_a_review_deadline(self):
         p = self.problems_after(lambda d: d["statements"][0].update(status_notes="accepted, no date"))
@@ -121,7 +121,7 @@ class TestEmit(unittest.TestCase):
 
     def test_builders_get_their_statements_scoped_to_the_digest(self):
         purl = f"pkg:oci/php@{DIGEST}?repository_url=index.docker.io/lotuswebagency/php"
-        for flavor in ("cli-builder", "ext-builder"):
+        for flavor in ("cli-builder",):
             want = self.scoped_to(flavor)
             self.assertTrue(want, f"no statement applies to {flavor} -- this test proves nothing")
             out = self.emit(flavor)
@@ -134,7 +134,7 @@ class TestEmit(unittest.TestCase):
             self.assertEqual(out["timestamp"], "2026-10-03T12:00:00Z")
 
     def test_other_flavors_get_nothing(self):
-        for flavor in ("fpm", "cli"):
+        for flavor in ("fpm", "cli", "ext-builder"):
             self.assertIsNone(self.emit(flavor), flavor)
 
     def test_the_emitted_document_passes_the_same_validation(self):

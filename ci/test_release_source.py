@@ -513,7 +513,8 @@ class TestCli(unittest.TestCase):
                 "--dev-repo", REPO, "--save-candidate", str(tmp / "cand.json"), "--output", str(tmp / "out"), "--head-sha", D]
         if hold is not None:
             argv += ["--hold", hold]
-        with mock.patch.object(release_source, "ReleaseApi", lambda repo: api), mock.patch.object(release_source, "Git", git):
+        with mock.patch.object(release_source, "ReleaseApi", lambda repo: api), mock.patch.object(release_source, "Git", git), \
+                mock.patch.object(release_source, "_now", lambda: NOW):
             return self.run_cli(*argv)
 
     def test_promote_not_eligible_is_a_decision_not_a_failure(self):
