@@ -793,8 +793,8 @@ tag:
   Trivy verdict.
 - **OpenVEX.** Findings accepted instead of fixed, each with a reason and a review date. Source:
   [`vex/php.openvex.json`](vex/php.openvex.json). Only images a statement applies to carry it.
-  Currently that is `cli-builder`, for `braces` in semantic-release's dependency tree, and
-  `ext-builder`, for perl, which autoconf needs. Neither has a fixed release.
+  Currently that is `cli-builder`, for node-tar 7.5.22 in npm and in semantic-release's npm, which
+  no npm release has replaced with a fixed tar yet.
 
 ```sh
 cosign verify-attestation --type openvex \
@@ -818,9 +818,10 @@ docker buildx imagetools inspect lotuswebagency/php:8.5-fpm --raw \
 ```
 
 **What Trivy sees.** The CI gate scans every flavor for fixable CRITICAL and HIGH findings and
-reports none. Two findings are accepted, both without an upstream fix: CVE-2026-93687 (braces
-3.0.3 in `cli-builder`'s semantic-release, HIGH) and CVE-2026-15534 (perl 5.44.0 in `ext-builder`,
-MEDIUM); see [Accepted findings](SECURITY.md#accepted-findings). They are suppressed through the
+reports none. The accepted findings are node-tar 7.5.22 in `cli-builder`, which both its npm and
+the npm inside semantic-release bundle: nineteen HIGH CVEs, CVE-2026-140230, CVE-2026-140231 and
+CVE-2026-140234 to CVE-2026-140252 except CVE-2026-140237 and CVE-2026-140243, fixed in tar 8.0.0 and later but not yet bundled by any
+npm release; see [Accepted findings](SECURITY.md#accepted-findings). They are suppressed through the
 `.trivyignore` generated from `vex/php.openvex.json`, so a scan without that file shows them. Trivy reads the apk database, so it does not see what is outside it:
 
 - libraries built from source and linked statically or kept under `/opt`: ImageMagick (with static

@@ -28,11 +28,12 @@ rebuild cadence: [SUPPORT.md](SUPPORT.md).
 Every build (pull request, push to `develop`, merge to `main`, weekly rebuild) runs a Trivy scan and
 fails on any fixable CRITICAL or HIGH finding before an image can be published.
 
-The gate scans every flavor for fixable CRITICAL and HIGH findings and reports none. Two findings
-are accepted, both without an upstream fix: CVE-2026-93687 (braces 3.0.3 in `cli-builder`'s
-semantic-release, HIGH) and CVE-2026-15534 (perl 5.44.0 in `ext-builder`, where autoconf needs it,
-MEDIUM); see [Accepted findings](#accepted-findings). They are suppressed through the `.trivyignore`
-generated from `vex/php.openvex.json`, so a scan without that file shows them.
+The gate scans every flavor for fixable CRITICAL and HIGH findings and reports none. The accepted
+findings are node-tar 7.5.22 in `cli-builder`, which both its npm and the npm inside semantic-release
+bundle: nineteen HIGH CVEs, CVE-2026-140230, CVE-2026-140231 and CVE-2026-140234 to
+CVE-2026-140252 except CVE-2026-140237 and CVE-2026-140243. They are fixed in tar 8.0.0 and later (CVE-2026-140242 also in 7.5.24), but no npm
+release bundles tar 8 yet; see [Accepted findings](#accepted-findings). They are suppressed through
+the `.trivyignore` generated from `vex/php.openvex.json`, so a scan without that file shows them.
 
 Trivy cannot see what is outside the apk database. Libraries built from source and linked statically
 or kept under `/opt` are tracked by hand through the pins in `deps/versions.lock`:
@@ -107,8 +108,8 @@ expires on the review date. From that date the Trivy gate fails the build on the
 nothing is published until it is fixed or the statement is renewed. CI annotates a warning in the 14
 days before the date (`python3 ci/vex.py check --warn-within 14`).
 
-Trivy ignores `affected` statements, and ours are all `affected` (accepted, no upstream fix, not
-claimed unreachable), so scanners still show these findings.
+Trivy ignores `affected` statements, and ours are all `affected` (accepted, not claimed unreachable),
+so scanners still show these findings.
 
 ## Scope
 
