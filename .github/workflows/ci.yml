@@ -2024,7 +2024,7 @@ jobs:
   # API call with the account token, not a registry read.
   sync-description:
     needs: promote
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && needs.promote.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     environment: release
     runs-on: ubuntu-26.04
     timeout-minutes: 10
