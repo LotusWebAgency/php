@@ -591,8 +591,7 @@ ENV PHP_EXT_ENABLE=myext
   `-fno-delete-null-pointer-checks`, `-fno-strict-overflow` and `-fno-strict-aliasing` on both
   compilers, `-fzero-init-padding-bits=all` on gcc only (clang has no such option) and
   `-D_GLIBCXX_ASSERTIONS` for C++. It reaches php, PECL and shared extensions, the chmod shim and the
-  vendored libraries. Snuffleupagus's build file forces `_FORTIFY_SOURCE=2`; a patch in
-  `deps/patches/` removes that, so the module is built at level 3 like everything else.
+  vendored libraries.
 - Every setuid and setgid bit inherited from the base image is stripped.
 - Busybox's network applets (`ping`, `netstat`, `traceroute`, `arping`, `microcom` and the rest of
   the raw-socket and interface set) are removed; `curl` stays. A derived image that runs

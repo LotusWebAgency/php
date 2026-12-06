@@ -1,6 +1,6 @@
 Fixes: sp_rfc1867_callback() reads $_FILES entries as scalars, so every upload to a bracketed field name or an empty file input is rejected.
 Origin: own
-Upstream: unfixed: v0.14.0 is the latest release
+Upstream: unfixed: v0.15.0 is the latest release
 Drop-when: a release handles array-valued $_FILES entries
 Source: local. sp_rfc1867_callback() reads $_FILES[field]["tmp_name"], ["size"] and ["name"] with
 Z_STRVAL_P / Z_LVAL_P, assuming scalars. For a bracketed field name (`f[]`, `attachment[file]`,
@@ -12,7 +12,7 @@ traversal and each sibling is looked up by the same key with a type check, so no
 zval is dereferenced. Only a leaf with a non-empty tmp_name string and an error of UPLOAD_ERR_OK
 has a temp file and is validated; every other leaf is skipped. Per-file behavior (fork, execve,
 waitpid, SP_* environment, logging, drop or simulation) is unchanged.
-Not fixed upstream as of v0.14.0. Remove it once a release handles array-valued $_FILES entries.
+Not fixed upstream as of v0.15.0. Remove it once a release handles array-valued $_FILES entries.
 
 --- a/src/sp_upload_validation.c
 +++ b/src/sp_upload_validation.c
@@ -124,7 +124,7 @@ Not fixed upstream as of v0.14.0. Remove it once a release handles array-valued 
 @@ -30,58 +121,18 @@
    }
  
-   if (event == MULTIPART_EVENT_END) {
+   if (event == MULTIPART_EVENT_END && SPCFG(upload_validation).enable) {
 -    zend_string *file_key __attribute__((unused)) = NULL;
 -    const sp_config_upload_validation *config_upload = &(SPCFG(upload_validation));
      zval *file;

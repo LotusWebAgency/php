@@ -131,12 +131,11 @@ the same change with that version's line numbers; the version-independent fields
 | `030-openssl-ssl-ctx-options-uint64` | php_openssl_setup_crypto() keeps the SSL_CTX options in an int, sign-extending SSL_OP_ALL; with OpenSSL 4 every TLS client stream sends an ECH GREASE extension and the handshake aborts under the FIPS provider. | [php-src#24304](https://github.com/php/php-src/pull/24304), [`d27328ca66`](https://github.com/php/php-src/commit/d27328ca66) | open: php-src PR #24304 (base PHP-8.4) is not merged; Wolfi carries the same change | a release of this version carries the fix, or the version stops building against OpenSSL 4 |
 | `040-jit-arm64-restore-stub-handlers-on-restart` | On ARM64 an OPcache restart keeps veneer addresses in zend_jit_stub_handlers[], so later traces branch into overwritten code and FPM workers crash or spin. | [php-src#24273](https://github.com/php/php-src/pull/24273), [`7b8818210a`](https://github.com/php/php-src/commit/7b8818210a) | open: php-src PR #24273 (base PHP-8.4) is not merged | a release of this version carries the fix (patch --forward fails the build if it is applied twice) |
 
-### snuffleupagus v0.14.0
+### snuffleupagus v0.15.0
 
 | Patch | Fixes | Origin | Upstream | Drop when |
 |---|---|---|---|---|
-| `010-keep-fortify-source-3` | src/config.m4 appends -D_FORTIFY_SOURCE=2 after the build's level 3, so the module was compiled at level 2. | own | unfixed: v0.14.0 is the latest release | a release stops forcing the fortify level |
-| `020-upload-validation-array-fields` | sp_rfc1867_callback() reads $_FILES entries as scalars, so every upload to a bracketed field name or an empty file input is rejected. | own | unfixed: v0.14.0 is the latest release | a release handles array-valued $_FILES entries |
+| `010-upload-validation-array-fields` | sp_rfc1867_callback() reads $_FILES entries as scalars, so every upload to a bracketed field name or an empty file input is rejected. | own | unfixed: v0.15.0 is the latest release | a release handles array-valued $_FILES entries |
 
 <!-- patches:end -->
 
