@@ -10,10 +10,10 @@
 # all three lines together. The download runs under ci/retry.sh (curl transfer
 # errors, DNS failures, HTTP 5xx), which curl's own --retry does not cover.
 set -euo pipefail
-version=v0.11.7
+version=v0.12.0
 case "$(uname -m)" in
-  x86_64) arch=amd64 sha=3737fbbdd791e04e7a831640b681f3397a376498e80e2ad9b1b2d27296f239bc ;;
-  aarch64|arm64) arch=arm64 sha=9f349bab5c407ac04f3dabf99c7c7a6b0f9e9723c23f2775380e804d02c6dbb9 ;;
+  x86_64) arch=amd64 sha=5d29de7d03b04b50e03d7504bf57430d0d0cb434ffa126989b09960f1b0180e4 ;;
+  aarch64|arm64) arch=arm64 sha=e9fff169d2e659241f04d385306d1c2bf057d2e0de607367c9f7506c9787014d ;;
   *) echo "FAIL: no pinned regctl for $(uname -m)" >&2; exit 1 ;;
 esac
 dir="${RUNNER_TEMP:?RUNNER_TEMP is not set}/bin"
