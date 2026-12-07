@@ -146,7 +146,7 @@ echo "ok: default.rules blocks non-.php wrapper includes"
 # injection vectors). Upstream's patterns were unanchored substrings, so any
 # assignment merely containing "LD_" fataled (BUILD_ID=1, WORLD_SIZE=2) and
 # DYLD_LIBRARY_PATH needed an exemption; the rules are anchored to the variable
-# name instead (DIVERGENCES item 5), which is where the loader and iconv look.
+# name instead (DIVERGENCES item 3), which is where the loader and iconv look.
 # Composer's phar bootstrap is deliberately not exempted: getting past putenv reaches
 # the proc_open() command-injection filter blocking a benign `stty -a | grep columns`
 # pipe, which is the headline RCE protection doing its job. PHP_SNUFFLEUPAGUS
@@ -588,8 +588,8 @@ echo "ok: sp-upload-check rejects <?= webshells, confirmed via snuffleupagus's o
 
 # Bracketed and empty file fields. $_FILES holds parallel arrays for `f[]`, `a[b]` and
 # `a[b][c]`, and tmp_name "" (UPLOAD_ERR_NO_FILE) for an empty file input. Snuffleupagus
-# v0.14.0 read both as scalars, handed the validation script a garbage path and rejected
-# every such request (deps/patches/ext-snuffleupagus-v0.14.0/020-upload-validation-array-fields).
+# v0.15.0 reads both as scalars, hands the validation script a garbage path and rejects
+# every such request (deps/patches/ext-snuffleupagus-v0.15.0/010-upload-validation-array-fields).
 # up.php's walk mode counts the temp files PHP really received and echoes their contents,
 # so a leaf dropped or skipped by mistake shows up as a wrong count or payload.
 walk_assert() {

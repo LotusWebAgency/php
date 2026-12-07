@@ -74,8 +74,8 @@ amqp@7.3      1.11.0    dc5212b4785f59955118a219bbfbcedb7aa6ab2a91e8038a0ad1898f
 # allreleases.xml). The real extension is kjdev/php-ext-lz4, the same class of
 # problem as snuffleupagus below, so ext.json lists it as source=github.
 lz4           0.8.2     e45b58cf943c8ec7454846fd7b65f0039e4752a5b66a7cf35a7e4810b630ae8f  -        -
-# snuffleupagus v0.14.0: built and smoke-tested on every PHP from 7.2 to 8.5.
+# snuffleupagus v0.15.0: built and smoke-tested on every PHP from 7.2 to 8.5.
 # Bumping it means re-syncing conf/snuffleupagus/*.rules against the new tag's
 # config/default.rules first (see the header of default.rules); the registry
 # test fails while the rules still name the old tag.
-snuffleupagus 0.14.0    080cf7e24d15a8650e271837030fca546e627c7a4c7317710c683282fdcb71c6  -        -
+snuffleupagus 0.15.0    356a97af89517a91dbab37b1cb6bd6f81f4732f29e4db847da895a13c96781d5  -        -

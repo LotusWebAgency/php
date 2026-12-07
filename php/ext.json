@@ -726,7 +726,7 @@
       "linkage": "shared",
       "php": ">=7.2",
       "configure": "--enable-snuffleupagus",
-      "url": "https://github.com/jvoisin/snuffleupagus/archive/refs/tags/v0.14.0.tar.gz",
+      "url": "https://github.com/jvoisin/snuffleupagus/archive/refs/tags/v0.15.0.tar.gz",
       "subdir": "src",
       "libs": ["pcre2-dev"],
       "why": "Virtual patching and hardening; shipped disabled, opt-in per framework. conf/snuffleupagus/*.rules vendor this tag's config/default.rules: a bump here re-syncs them (procedure in default.rules' header), and scripts/test_ext_registry.py holds the two tags together"

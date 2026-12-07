@@ -2,20 +2,9 @@
 # discipline, the DIVERGENCES section below, the project exemptions, and why this
 # is duplicated rather than @include'd) plus the PrestaShop-specific delta at the bottom.
 #
-# ============ DIVERGENCES FROM UPSTREAM v0.14.0 ============================
+# ============ DIVERGENCES FROM UPSTREAM v0.15.0 ============================
 #
-# 1. ASCII fix, one character. Upstream's comment on the open_basedir rule held a
-#    U+2026 horizontal ellipsis ("chdir('..');<ellipsis>;chdir('..')"). The docs
-#    say rules, comments included, must be ASCII, or "all rules after non-ASCII
-#    symbols [are] not considered for execution and silently discarded"
-#    (doc/source/config.rst). Confirmed by bisection: with the ellipsis in place,
-#    every rule after that comment (the system/exec/shell_exec/proc_open injection
-#    block, the include/require coverage, the backdoor-recon, curl, upload and
-#    logging blocks, the webshell patterns) silently stopped registering, with no
-#    parse error, no [config] warning and nothing in `docker logs`. Three ASCII
-#    periods restore all of them. Applied inline at the `open_basedir` comment.
-#
-# 2. move_uploaded_file() destination patterns anchored to the real extension.
+# 1. move_uploaded_file() destination patterns anchored to the real extension.
 #    Upstream's `\.ph` / `\.ht` are unanchored and match those letters anywhere in
 #    the destination, so `holiday.photo.jpg`, `my.phone.png`, `chart.ht.svg` and
 #    `summer.photos.zip` all fatal; WordPress's wp_handle_upload() passes the
@@ -39,25 +28,19 @@
 #    runs (`shell.php   `, `shell.php...`, `shell.php. `) and `shell.php.php` all
 #    still fatal. Applied inline in the "File upload" section.
 #
-# 3. move_uploaded_file()'s new_path rules are gated >=70000, not upstream's
-#    >=70400. PHP 7.2 and 7.3 also name the argument new_path (arginfo: path,
-#    new_path), so under upstream's gate they got only "destination" rules, a name
-#    no PHP this image builds has, and moved an upload to shell.php unchecked.
+# 2. move_uploaded_file() argument-name gates corrected to PHP's real arginfo.
+#    move_uploaded_file() is (path, new_path) on 7.x and (from, to) on 8.x. Upstream
+#    gates the new_path rules at 7.4 to 7.x and adds a "destination" branch for
+#    7.0 to 7.3, a name no PHP this image builds has. PHP 7.2 and 7.3 also name the
+#    argument new_path, so under upstream's gates they got only "destination" rules:
+#    every move_uploaded_file() call raised a [config] warning for a nonexistent
+#    parameter and moved an upload to shell.php unchecked. These are PHP warnings,
+#    not log noise: PrestaShop's webservice turns any warning into an error
+#    response. The new_path branch is gated < 80000 and the "destination" branch is
+#    dropped; the drops still cover every version under the real argument name.
+#    Applied inline in the "File upload" section.
 #
-# 4. Parameter-name gates corrected to PHP's real arginfo. move_uploaded_file() is
-#    (path, new_path) on 7.x and (from, to) on 8.x; ini_set() is (varname,
-#    newvalue) on 7.x and (option, value) on 8.x. Upstream gates the new_path and
-#    "Logging lockdown" varname rules at >=70000 and adds a "destination" branch
-#    no PHP version has used, so every move_uploaded_file() call and every
-#    ini_set('error_log' | 'error_reporting' | 'display_errors') call on 8.x raised
-#    [config] warnings for a nonexistent parameter. These are PHP warnings, not log
-#    noise: PrestaShop's webservice turns any warning into an error response, and
-#    POST /api/images/products/<id> returned 500 on 7.4 and 8.0. The new_path and
-#    varname branches are gated < 80000 and the "destination" branch is dropped;
-#    the drops still cover every version under the real argument name. Applied
-#    inline in the "File upload" and "Logging lockdown" sections.
-#
-# 5. putenv() LD_ and GCONV_ drops anchored to the variable name. Upstream's
+# 3. putenv() LD_ and GCONV_ drops anchored to the variable name. Upstream's
 #    `value_r("LD_")` and `value_r("GCONV_")` are unanchored, so a putenv()
 #    assignment fatals when those letters appear anywhere in it: `BUILD_ID=1`,
 #    `WORLD_SIZE=2`, `APP_FIELD_X=y` and `MY_GCONV_X=1` all dropped, as did
@@ -75,7 +58,7 @@
 #    Verified on 8.5 in all four rulesets: BUILD_ID=1, WORLD_SIZE=2,
 #    APP_FIELD_X=y, MY_GCONV_X=1 and DYLD_LIBRARY_PATH now succeed; LD_PRELOAD=,
 #    LD_LIBRARY_PATH=, LD_AUDIT= and GCONV_PATH= still fatal.
-# =========== END DIVERGENCES FROM UPSTREAM v0.14.0 =======================
+# =========== END DIVERGENCES FROM UPSTREAM v0.15.0 =======================
 #
 # ========= BEGIN project exemptions ==========================================
 # Exemptions are evaluated before "BEGIN upstream", so each wins by file position
@@ -137,6 +120,7 @@
 @condition PHP_VERSION_ID < 80000;
 sp.disable_function.function("ini_set").param("varname").value("display_errors").allow();
 sp.disable_function.function("ini_set").param("varname").value("memory_limit").allow();
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
 sp.disable_function.function("ini_set").param("option").value("display_errors").allow();
 sp.disable_function.function("ini_set").param("option").value("memory_limit").allow();
@@ -321,6 +305,7 @@ sp.cookie.name("PHPSESSID").samesite("lax");
 @condition PHP_VERSION_ID < 80000;
     sp.disable_function.function("chmod").param("mode").value("438").drop();
     sp.disable_function.function("chmod").param("mode").value("511").drop();
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
     sp.disable_function.function("chmod").param("permissions").value("438").drop();
     sp.disable_function.function("chmod").param("permissions").value("511").drop();
@@ -330,17 +315,19 @@ sp.cookie.name("PHPSESSID").samesite("lax");
 @condition PHP_VERSION_ID < 80000;
     sp.disable_function.function("mail").param("additional_parameters").value_r("\\-").drop();
     sp.disable_function.function("mb_send_mail").param("additional_parameters").value_r("\\-").drop();
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
     sp.disable_function.function("mail").param("additional_params").value_r("\\-").drop();
     sp.disable_function.function("mb_send_mail").param("additional_params").value_r("\\-").drop();
 @end_condition;
 
 # Since it's now burned, me might as well mitigate it publicly
-# Local correction (DIVERGENCES item 5): the LD_ and GCONV_ matches below are
+# Local correction (DIVERGENCES item 3): the LD_ and GCONV_ matches below are
 # anchored to the start of the assignment (the variable name), upstream's are not.
 @condition PHP_VERSION_ID < 80000;
     sp.disable_function.function("putenv").param("setting").value_r("^LD_").drop();
     sp.disable_function.function("putenv").param("setting").value("PATH").drop();
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
     sp.disable_function.function("putenv").param("assignment").value_r("^LD_").drop();
     sp.disable_function.function("putenv").param("assignment").value("PATH").drop();
@@ -349,6 +336,7 @@ sp.cookie.name("PHPSESSID").samesite("lax");
 # This one was burned in Nov 2019 - https://gist.github.com/LoadLow/90b60bd5535d6c3927bb24d5f9955b80
 @condition PHP_VERSION_ID < 80000;
     sp.disable_function.function("putenv").param("setting").value_r("^GCONV_").drop()
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
     sp.disable_function.function("putenv").param("assignment").value_r("^GCONV_").drop()
 @end_condition;
@@ -357,6 +345,7 @@ sp.cookie.name("PHPSESSID").samesite("lax");
 # CURLOPT_SSLENGINE = 10089 
 @condition PHP_VERSION_ID < 80000;
     sp.disable_function.function("curl_setopt").param("option").value("10089").drop()
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
     sp.disable_function.function("curl_setopt").param("option").value("10089").drop()
 @end_condition;
@@ -365,6 +354,7 @@ sp.cookie.name("PHPSESSID").samesite("lax");
 @condition PHP_VERSION_ID < 80000;
 sp.disable_function.function("extract").pos("0").value_r("^_").drop()
 sp.disable_function.function("extract").pos("1").value("0").drop()
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
 sp.disable_function.function("extract").param("array").value_r("^_").drop()
 sp.disable_function.function("extract").param("flags").value("0").drop()
@@ -377,6 +367,7 @@ sp.disable_function.function("extract").param("flags").value("0").drop()
 # Moreover, there are non-public bypasses that are also using this vector ;)
 @condition PHP_VERSION_ID < 80000;
     sp.disable_function.function("ini_set").param("varname").value_r("open_basedir").drop()
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
     sp.disable_function.function("ini_set").param("option").value_r("open_basedir").drop()
 @end_condition;
@@ -395,6 +386,7 @@ sp.disable_function.function("include").drop();
 sp.disable_function.function("system").param("command").value_r("[$|;&`\\n\\(\\)\\\\]").drop();
 @condition PHP_VERSION_ID < 80000;
     sp.disable_function.function("shell_exec").pos("0").value_r("[$|;&`\\n\\(\\)\\\\]").drop();
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
     sp.disable_function.function("shell_exec").param("command").value_r("[$|;&`\\n\\(\\)\\\\]").drop();
 @end_condition;
@@ -408,6 +400,7 @@ sp.disable_function.function("ini_set").param("varname").value("zend.assertions"
 sp.disable_function.function("ini_set").param("varname").value("memory_limit").drop();
 sp.disable_function.function("ini_set").param("varname").value("include_path").drop();
 sp.disable_function.function("ini_set").param("varname").value("open_basedir").drop();
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
 sp.disable_function.function("ini_set").param("option").value("assert.active").drop();
 sp.disable_function.function("ini_set").param("option").value("zend.assertions").drop();
@@ -433,6 +426,7 @@ sp.disable_function.function("is_callable").param("var").value("system").drop();
 sp.disable_function.function("is_callable").param("var").value("shell_exec").drop();
 sp.disable_function.function("is_callable").param("var").value("proc_open").drop();
 sp.disable_function.function("is_callable").param("var").value("passthru").drop();
+@end_condition;
 @condition PHP_VERSION_ID >= 80000;
 sp.disable_function.function("ini_get").param("option").value("allow_url_fopen").drop();
 sp.disable_function.function("ini_get").param("option").value("open_basedir").drop();
@@ -470,7 +464,7 @@ sp.disable_function.function("curl_init").param("url").value_r("file://").drop()
 
 # File upload
 #
-# Local correction (DIVERGENCES item 2): upstream's "\.ph" / "\.ht" patterns are
+# Local correction (DIVERGENCES item 1): upstream's "\.ph" / "\.ht" patterns are
 # unanchored and match those letters anywhere in the destination, so
 # holiday.photo.jpg, my.phone.png, chart.ht.svg and summer.photos.zip all fatal,
 # and wp_handle_upload() passes the sanitized user filename here. The patterns are
@@ -486,20 +480,22 @@ sp.disable_function.function("curl_init").param("url").value_r("file://").drop()
 @condition PHP_VERSION_ID >= 80000;
 sp.disable_function.function("move_uploaded_file").param("to").value_r("\\.[pP][hH][a-zA-Z0-9]*[ .]*$").drop();
 sp.disable_function.function("move_uploaded_file").param("to").value_r("\\.[hH][tT][a-zA-Z0-9]*[ .]*$").drop();
+@end_condition;
 @condition PHP_VERSION_ID < 80000;
 sp.disable_function.function("move_uploaded_file").param("new_path").value_r("\\.[pP][hH][a-zA-Z0-9]*[ .]*$").drop();
 sp.disable_function.function("move_uploaded_file").param("new_path").value_r("\\.[hH][tT][a-zA-Z0-9]*[ .]*$").drop();
 @end_condition;
 
 # Logging lockdown
-@condition PHP_VERSION_ID < 80000;
-sp.disable_function.function("ini_set").param("varname").value_r("error_log").drop();
-sp.disable_function.function("ini_set").param("varname").value_r("error_reporting").drop();
-sp.disable_function.function("ini_set").param("varname").value_r("display_errors").drop();
 @condition PHP_VERSION_ID >= 80000;
 sp.disable_function.function("ini_set").param("option").value_r("error_log").drop();
 sp.disable_function.function("ini_set").param("option").value_r("error_reporting").drop();
 sp.disable_function.function("ini_set").param("option").value_r("display_errors").drop();
+@end_condition;
+@condition PHP_VERSION_ID < 80000;
+sp.disable_function.function("ini_set").param("varname").value_r("error_log").drop();
+sp.disable_function.function("ini_set").param("varname").value_r("error_reporting").drop();
+sp.disable_function.function("ini_set").param("varname").value_r("display_errors").drop();
 @end_condition;
 
 # Classic webshells patterns
