@@ -77,7 +77,7 @@ jobs:
       actions: write
       contents: read
       pull-requests: read
-    uses: LotusWebAgency/docker-workflows/.github/workflows/cache-cleanup.yml@v1
+    uses: LotusWebAgency/docker-workflows/.github/workflows/cache-cleanup.yml@1fc94cb7e805e6de7db1feebfe7d416c946c8726 # v1
     with:
       keep-newest-prefixes: "cache-trivy- php-src-"
       max-idle-days: 7
